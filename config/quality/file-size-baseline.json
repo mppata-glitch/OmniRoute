@@ -125,7 +125,7 @@
     "open-sse/services/combo.ts": 2623,
     "open-sse/services/rateLimitManager.ts": 1035,
     "open-sse/services/tokenRefresh.ts": 1997,
-    "open-sse/services/usage.ts": 3408,
+    "open-sse/services/usage.ts": 3443,
     "open-sse/translator/request/openai-to-gemini.ts": 864,
     "open-sse/translator/response/openai-responses.ts": 903,
     "open-sse/utils/cursorAgentProtobuf.ts": 1521,
