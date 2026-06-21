@@ -29,6 +29,13 @@ type ModelSelectModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (model: unknown) => void;
+  /**
+   * Optional toggle callback — when set, clicking a model already in
+   * `addedModelValues` invokes this instead of `onSelect`, so the modal acts
+   * as an in-place add/remove toggle. Ported from upstream PR
+   * decolua/9router#889 (Fajar Hidayat).
+   */
+  onDeselect?: (model: unknown) => void;
   selectedModel?: string;
   selectedModels?: string[];
   activeProviders?: Array<{ provider: string }>;
@@ -38,12 +45,19 @@ type ModelSelectModalProps = {
   multiSelect?: boolean;
   showCombos?: boolean;
   alwaysIncludeProviders?: string[] | null;
+  /**
+   * Keep the modal open after a select/deselect so several models can be
+   * toggled in one session. Defaults to `true` (legacy single-pick behavior).
+   * Ported from upstream PR decolua/9router#889.
+   */
+  closeOnSelect?: boolean;
 };
 
 export default function ModelSelectModal({
   isOpen,
   onClose,
   onSelect,
+  onDeselect,
   selectedModel,
   selectedModels = [],
   activeProviders = [],
@@ -53,6 +67,7 @@ export default function ModelSelectModal({
   multiSelect = false,
   showCombos = true,
   alwaysIncludeProviders = [],
+  closeOnSelect = true,
 }: ModelSelectModalProps) {
   const t = useTranslations("common");
   const resolvedTitle = title ?? t("selectModel");
@@ -327,8 +342,28 @@ export default function ModelSelectModal({
   const isValueSelected = (value: string) => resolvedSelectedModels.includes(value);
 
   const handleSelect = (model: any) => {
-    onSelect(model);
-    if (!multiSelect) {
+    // Upstream PR decolua/9router#889: when the model is already in
+    // `addedModelValues` AND a deselect callback was supplied, the click acts
+    // as an in-place remove instead of a duplicate add.
+    const candidateValue =
+      typeof model?.value === "string"
+        ? model.value
+        : typeof model?.name === "string"
+          ? model.name
+          : typeof model === "string"
+            ? model
+            : "";
+    const isAdded = candidateValue ? addedModelValues.includes(candidateValue) : false;
+
+    if (isAdded && onDeselect) {
+      onDeselect(model);
+    } else {
+      onSelect(model);
+    }
+
+    // Legacy single-pick auto-closes; multiSelect or closeOnSelect={false}
+    // keep the modal open so the user can toggle several entries in a row.
+    if (closeOnSelect && !multiSelect) {
       onClose();
       setSearchQuery("");
     }
